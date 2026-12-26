@@ -1,0 +1,4 @@
+Dataset,Accuracy,Precision,Recall,F1
+Validation,0.7608,0.8505,0.5926,0.6985
+Unseen Attack,0.5279,0.4785,0.1083,0.1767
+Unseen Conditions,0.6675,0.7321,0.4556,0.5616

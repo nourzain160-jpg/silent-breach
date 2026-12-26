@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Silent Breach | Live Detection Demonstration</title>
+<style>
+:root{--bg:#0b1220;--p:#111c2e;--p2:#152238;--line:#293b53;--t:#e8eef7;--m:#91a2b9;--c:#53c7d8;--a:#f2b766;--r:#f07878;--g:#69c69a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:14px/1.45 Inter,system-ui,Arial,sans-serif}
+header{padding:20px 25px 16px;border-bottom:1px solid var(--line);background:#0e192a;display:flex;justify-content:space-between;align-items:end;gap:15px}
+.k{color:var(--c);font-size:10px;letter-spacing:.17em;font-weight:700}h1{font-size:23px;margin:5px 0}.sub,.muted{color:var(--m);font-size:11px}
+.status{color:var(--g);font-size:11px;font-weight:700;letter-spacing:.1em}
+main{max-width:1450px;margin:auto;padding:17px;display:grid;gap:13px}
+.grid{display:grid;grid-template-columns:1.25fr 1fr;gap:13px}.panel{background:var(--p);border:1px solid var(--line);border-radius:8px;overflow:hidden;min-width:0}
+.ph{padding:11px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}.ph b{font-size:11px;letter-spacing:.1em;color:#cbd8e8}
+.tag{font-size:9px;color:var(--m);border:1px solid var(--line);padding:3px 7px;border-radius:4px}
+.body{padding:13px}.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.control{flex:1;min-width:125px;display:grid;gap:5px}
+label{font-size:9px;letter-spacing:.1em;color:var(--m);text-transform:uppercase}
+select,button{background:#0c1727;color:var(--t);border:1px solid #344761;border-radius:5px;padding:9px;font:inherit;font-size:11px}
+button{cursor:pointer;font-weight:700;letter-spacing:.06em}button.primary{background:#17475a;border-color:#26758a}
+canvas{display:block;width:100%}#scene{height:250px}.plot{height:185px}
+.legend{display:flex;gap:15px;flex-wrap:wrap;color:var(--m);font-size:10px;padding:4px 2px}.key{display:inline-block;width:15px;height:3px;margin-right:5px;vertical-align:middle}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.metric{background:var(--p2);border:1px solid var(--line);padding:10px;border-radius:5px}
+.mn{font-size:9px;color:var(--m);letter-spacing:.1em;text-transform:uppercase}.mv{font-size:19px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}.unit{font-size:9px;color:var(--m);margin-left:3px}
+.branch{background:var(--p2);border:1px solid var(--line);border-radius:5px;padding:9px;margin-bottom:8px;display:grid;grid-template-columns:1fr auto;gap:4px 10px}
+.bt{font-weight:700;font-size:11px}.bd{font-size:9px;color:var(--m)}.pill{font-size:9px;color:var(--g);background:#18352e;padding:4px 6px;border-radius:4px;height:max-content}.pill.bad{color:#ff9a9a;background:#43252a}
+.bar{grid-column:1/-1;height:4px;background:#293b53;border-radius:4px;overflow:hidden}.bar span{display:block;height:100%;width:0;background:var(--c)}
+.decision{padding:12px;background:#102b29;border:1px solid #285449;border-radius:5px;display:flex;justify-content:space-between;align-items:center;gap:8px}.decision.bad{background:#351f27;border-color:#6a3541}
+.decision strong{font-size:11px;letter-spacing:.08em}.decision small{display:block;color:var(--m);font-size:9px;margin-top:3px}#decisionText{font-size:10px;font-weight:800;color:var(--g)}.decision.bad #decisionText{color:#ff9999}
+.eq{font:12px ui-monospace,Consolas,monospace;background:#0c1727;border:1px solid var(--line);border-radius:5px;padding:10px;margin-top:12px;line-height:1.8}
+.note{font-size:10px;color:var(--m);margin:8px 0 0}.plotlabel{display:flex;justify-content:space-between;color:var(--m);font-size:9px;margin-bottom:4px}
+footer{text-align:center;color:#71839b;font-size:9px;padding:3px 0 15px}
+@media(max-width:850px){.grid{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}.metrics{grid-template-columns:repeat(2,1fr)}#scene{height:215px}}
+</style></head>
+<body>
+<header><div><div class="k">CYBER-PHYSICAL SYSTEMS · RESEARCH DEMONSTRATION</div><h1>SILENT BREACH</h1><div class="sub">Physics-based detection of manipulated sensor measurements</div></div><div class="status" id="status">● SIMULATION READY</div></header>
+<main>
+<div class="grid">
+<section class="panel"><div class="ph"><b>01 / PHYSICAL SYSTEM · LIVE VIEW</b><span class="tag">MASS–SPRING–DAMPER</span></div><div class="body"><canvas id="scene"></canvas><div class="legend"><span><i class="key" style="background:#53c7d8"></i>Physical displacement</span><span><i class="key" style="background:#f2b766"></i>Measured signal</span><span><i class="key" style="background:#f07878"></i>Manipulation active</span></div></div></section>
+<section class="panel"><div class="ph"><b>02 / EXPERIMENT CONTROLS</b><span class="tag">100 Hz · Δt 0.01 s</span></div><div class="body">
+<div class="controls"><div class="control"><label>Measurement scenario</label><select id="attack"><option value="none">Normal operation</option><option value="bias">Bias manipulation</option><option value="drift">Drift manipulation</option><option value="random">Random manipulation</option><option value="replay">Replay manipulation</option><option value="sine">Sinusoidal manipulation</option></select></div>
+<div class="control"><label>Attack start</label><select id="start"><option>5</option><option selected>8</option><option>10</option><option>12</option></select></div>
+<div class="control"><label>Attack duration</label><select id="duration"><option value="3">3 seconds</option><option value="5" selected>5 seconds</option><option value="8">8 seconds</option></select></div></div>
+<div class="controls" style="margin-top:11px"><button class="primary" id="run">RUN EXPERIMENT</button><button id="pause">PAUSE</button><button id="reset">RESET</button></div>
+<p class="note">The manipulation changes the reported sensor measurement, not the physical mass motion. Select a scenario and run a 20-second trajectory.</p>
+<div class="eq">m·x¨ + c·x˙ + k·x = u(t) + d(t)<br>y(t) = x(t) + a(t) + n(t)</div>
+<p class="note">x(t): physical displacement · y(t): measured signal · a(t): manipulation · n(t): measurement noise</p>
+</div></section></div>
+<section class="panel"><div class="ph"><b>03 / LIVE SYSTEM TELEMETRY</b><span class="tag" id="clock">t = 0.00 s / 20.00 s</span></div><div class="body"><div class="metrics">
+<div class="metric"><div class="mn">True displacement</div><div class="mv" id="xv">0.0000<span class="unit">m</span></div></div>
+<div class="metric"><div class="mn">Sensor measurement</div><div class="mv" id="yv">0.0000<span class="unit">m</span></div></div>
+<div class="metric"><div class="mn">Kalman innovation</div><div class="mv" id="iv">0.0000<span class="unit">m</span></div></div>
+<div class="metric"><div class="mn">Manipulation offset</div><div class="mv" id="av">0.0000<span class="unit">m</span></div></div>
+</div></div></section>
+<div class="grid">
+<section class="panel"><div class="ph"><b>04 / SIGNAL COMPARISON</b><span class="tag">ROLLING WINDOW</span></div><div class="body"><div class="plotlabel"><span>Displacement (m)</span><span>Time →</span></div><canvas class="plot" id="signal"></canvas></div></section>
+<section class="panel"><div class="ph"><b>05 / DETECTION INDICATORS</b><span class="tag">THREE-BRANCH DETECTOR</span></div><div class="body">
+<div class="branch"><div><div class="bt">Branch 1 · Mean Kalman innovations</div><div class="bd">Mean absolute prediction residual</div></div><span class="pill" id="s1">NORMAL</span><div class="bar"><span id="b1"></span></div></div>
+<div class="branch"><div><div class="bt">Branch 2 · Temporal standard deviation</div><div class="bd">Variation in the innovation window</div></div><span class="pill" id="s2">NORMAL</span><div class="bar"><span id="b2"></span></div></div>
+<div class="branch"><div><div class="bt">Branch 3 · Replay-signal correlation</div><div class="bd">Similarity to a stored clean signal pattern</div></div><span class="pill" id="s3">NORMAL</span><div class="bar"><span id="b3"></span></div></div>
+<div class="decision" id="decision"><div><strong>FUSED DECISION · OR LOGIC</strong><small>Alarm persistence: 3 consecutive samples</small></div><span id="decisionText">NO ANOMALY</span></div>
+<p class="note">An alarm is raised when any branch exceeds its threshold for the required persistence period.</p>
+</div></section></div>
+<section class="panel"><div class="ph"><b>06 / NORMALIZED DETECTOR RESPONSE</b><span class="tag">DASHED LINE = THRESHOLD 1.00</span></div><div class="body"><div class="plotlabel"><span>Normalized indicator level</span><span>Time →</span></div><canvas class="plot" id="indicators"></canvas></div></section>
+<footer>Simulation demonstration using synthetic data · Not a validated operational intrusion-detection or safety-control product</footer>
+</main>
+<script>
+(()=>{
+const $=id=>document.getElementById(id),dt=.01,N=2000,m=1,c=1.15,k=18;
+const scene=$('scene'),signal=$('signal'),ind=$('indicators'),cx=scene.getContext('2d'),sx=signal.getContext('2d'),ix=ind.getContext('2d');
+let run=false,raf=0,last=0,i=0,alarmCount=0,threshold={mean:.035,sd:.018},S,H,clean=[],replay=[],type='none',start=8,duration=5;
+const avg=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:0;
+const sd=a=>{let q=avg(a);return Math.sqrt(avg(a.map(v=>(v-q)**2)))};
+const pct=(a,p)=>{let b=[...a].sort((x,y)=>x-y);return b[Math.floor((b.length-1)*p)]||0};
+function noise(){let u=Math.random()||.00001,v=Math.random()||.00001;return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+function force(t){return .22*Math.sin(2*Math.PI*.42*t)+.08*Math.sin(2*Math.PI*.13*t)}
+function calibrate(){
+ let x=.12,v=0,xf=x,vf=0,p=.002,ins=[],sds=[],pat=[];
+ for(let j=0;j<500;j++){let t=j*dt,ac=(-c*v-k*x+force(t))/m;v+=ac*dt;x+=v*dt;let y=x+.004*noise();let ap=(-c*vf-k*xf+force(t))/m,vp=vf+ap*dt,xp=xf+vp*dt,e=y-xp,K=p/(p+.000016);xf=xp+K*e;vf=vp;p=(1-K)*p+.000002;ins.push(Math.abs(e));pat.push(y);if(ins.length>=40)sds.push(sd(ins.slice(-40)))}
+ threshold.mean=Math.max(.018,pct(ins,.995)*1.8);threshold.sd=Math.max(.010,pct(sds,.995)*1.7);clean=pat.slice(-100);replay=pat.slice(100,300);
+}
+function reset(){i=0;alarmCount=0;S={x:.12,v:0,xf:.12,vf:0,p:.002,win:[]};H={x:[],y:[],e:[],q1:[],q2:[],q3:[]};view={x:0,y:0,a:0,e:0,q1:0,q2:0,q3:0,alarm:false};}
+let view={x:0,y:0,a:0,e:0,q1:0,q2:0,q3:0,alarm:false};
+function corr(a,b){let n=Math.min(a.length,b.length);if(n<20)return 0;a=a.slice(-n);b=b.slice(-n);let ma=avg(a),mb=avg(b),z=0,aa=0,bb=0;for(let j=0;j<n;j++){let u=a[j]-ma,v=b[j]-mb;z+=u*v;aa+=u*u;bb+=v*v}return aa&&bb?z/Math.sqrt(aa*bb):0}
+function step(){
+ let t=i*dt,ac=(-c*S.v-k*S.x+force(t))/m;S.v+=ac*dt;S.x+=S.v*dt;
+ let active=type!=='none'&&t>=start&&t<start+duration,q=t-start,a=0;
+ if(active){if(type==='bias')a=.11;if(type==='drift')a=.045*q;if(type==='random')a=(Math.floor(q/.06)%2?-.105:.105);if(type==='sine')a=.12*Math.sin(2*Math.PI*1.1*q);if(type==='replay'){let idx=Math.max(0,Math.floor(q/dt));a=(replay[idx%replay.length]||S.x)-S.x}}
+ let y=S.x+a+.004*noise(),ap=(-c*S.vf-k*S.xf+force(t))/m,vp=S.vf+ap*dt,xp=S.xf+vp*dt,e=y-xp,K=S.p/(S.p+.000016);
+ S.xf=xp+K*e;S.vf=vp;S.p=(1-K)*S.p+.000002;S.win.push(e);if(S.win.length>50)S.win.shift();
+ let q1=avg(S.win.map(Math.abs)),q2=sd(S.win),q3=Math.abs(corr(H.y.slice(-100),clean));
+ let f1=q1>threshold.mean,f2=q2>threshold.sd,f3=type==='replay'&&q3>.90,raw=f1||f2||f3;alarmCount=raw?alarmCount+1:0;
+ view={x:S.x,y,a,e,q1,q2,q3,alarm:alarmCount>=3};
+ H.x.push(S.x);H.y.push(y);H.e.push(e);H.q1.push(q1/threshold.mean);H.q2.push(q2/threshold.sd);H.q3.push(f3?1.2:q3/.9);
+ Object.values(H).forEach(a=>{if(a.length>1000)a.shift()});i++;
+}
+function plot(can,con,arr,min,max,dash=false){
+ let w=can.clientWidth,h=can.clientHeight,d=window.devicePixelRatio||1;if(can.width!==w*d||can.height!==h*d){can.width=w*d;can.height=h*d}con.setTransform(d,0,0,d,0,0);con.clearRect(0,0,w,h);
+ let L=37,R=9,T=9,B=22,pw=w-L-R,ph=h-T-B;con.strokeStyle='#293b53';con.lineWidth=1;
+ for(let j=0;j<=4;j++){let y=T+j*ph/4;con.beginPath();con.moveTo(L,y);con.lineTo(w-R,y);con.stroke();con.fillStyle='#91a2b9';con.font='9px system-ui';con.textAlign='right';con.fillText((max-j*(max-min)/4).toFixed(2),L-5,y+3)}
+ for(let j=0;j<=5;j++){let x=L+j*pw/5;con.beginPath();con.moveTo(x,T);con.lineTo(x,T+ph);con.stroke()}
+ if(dash){let y=T+ph*(max-1)/(max-min);con.strokeStyle='#f2b766';con.setLineDash([5,4]);con.beginPath();con.moveTo(L,y);con.lineTo(w-R,y);con.stroke();con.setLineDash([])}
+ ['#53c7d8','#f2b766','#f07878'].forEach((color,z)=>{if(!arr[z])return;con.strokeStyle=color;con.lineWidth=1.8;con.beginPath();arr[z].forEach((v,j)=>{let x=L+pw*j/Math.max(1,arr[z].length-1),y=T+ph*(max-v)/(max-min);j?con.lineTo(x,y):con.moveTo(x,y)});con.stroke()});
+ con.fillStyle='#91a2b9';con.font='9px system-ui';con.textAlign='left';con.fillText('−10 s',L,h-5);con.textAlign='right';con.fillText('now',w-R,h-5)
+}
+function drawScene(){
+ let w=scene.clientWidth,h=scene.clientHeight,d=window.devicePixelRatio||1;if(scene.width!==w*d||scene.height!==h*d){scene.width=w*d;scene.height=h*d}cx.setTransform(d,0,0,d,0,0);cx.clearRect(0,0,w,h);
+ let base=h*.69,left=w*.12,right=w*.88,mid=w*.51,pos=mid+view.x*Math.min(w*.8,650);
+ cx.strokeStyle='#42556f';cx.lineWidth=2;cx.beginPath();cx.moveTo(left,base+25);cx.lineTo(right,base+25);cx.stroke();
+ for(let z=left;z<right;z+=18){cx.strokeStyle='#263750';cx.beginPath();cx.moveTo(z,base+25);cx.lineTo(z+8,base+25);cx.stroke()}
+ cx.fillStyle='#24364e';cx.fillRect(left-8,base-65,8,90);for(let z=base-62;z<base+22;z+=9){cx.strokeStyle='#536984';cx.beginPath();cx.moveTo(left-8,z);cx.lineTo(left-17,z+7);cx.stroke()}
+ let ex=pos-30;cx.strokeStyle='#53c7d8';cx.lineWidth=2.3;cx.beginPath();cx.moveTo(left,base-28);for(let j=1;j<=22;j++){let xx=left+(ex-left)*j/22;cx.lineTo(xx,base-28+(j%2?11:-11))}cx.lineTo(ex,base-28);cx.stroke();
+ let bx=left+(ex-left)*.42,dy=base+5;cx.strokeStyle='#91a2b9';cx.lineWidth=2;cx.beginPath();cx.moveTo(left,dy);cx.lineTo(bx,dy);cx.stroke();let bw=Math.max(25,(ex-bx)*.38);cx.strokeRect(bx,dy-9,bw,18);cx.beginPath();cx.moveTo(bx+bw,dy);cx.lineTo(ex,dy);cx.stroke();
+ cx.fillStyle=view.alarm?'#572c34':'#183b50';cx.strokeStyle=view.alarm?'#f07878':'#53c7d8';cx.lineWidth=2;cx.beginPath();cx.roundRect(pos-30,base-52,60,48,5);cx.fill();cx.stroke();cx.fillStyle='#e8eef7';cx.font='700 12px system-ui';cx.textAlign='center';cx.fillText('m',pos,base-23);
+ cx.strokeStyle='#344963';cx.beginPath();cx.moveTo(mid,base+35);cx.lineTo(mid,base+48);cx.stroke();cx.fillStyle='#91a2b9';cx.font='10px system-ui';cx.fillText('equilibrium',mid,base+62);
+ cx.textAlign='left';cx.fillText('FIXED SUPPORT',left-15,base-82);cx.fillText('LINEAR MOTION',right-95,base+62);
+ if(type!=='none'&&i*dt>=start&&i*dt<start+duration){cx.fillStyle='#f07878';cx.textAlign='right';cx.font='700 10px system-ui';cx.fillText('SENSOR MANIPULATION ACTIVE',w-10,18)}
+}
+function render(){
+ $('clock').textContent=`t = ${(i*dt).toFixed(2)} s / 20.00 s`;
+ $('xv').innerHTML=view.x.toFixed(4)+'<span class="unit">m</span>';$('yv').innerHTML=view.y.toFixed(4)+'<span class="unit">m</span>';$('iv').innerHTML=view.e.toFixed(4)+'<span class="unit">m</span>';$('av').innerHTML=view.a.toFixed(4)+'<span class="unit">m</span>';
+ let vals=[view.q1/threshold.mean,view.q2/threshold.sd,view.q3/.9],active=[vals[0]>1,vals[1]>1,type==='replay'&&view.q3>.9];
+ ['s1','s2','s3'].forEach((id,j)=>{$(id).textContent=active[j]?'ANOMALY':'NORMAL';$(id).className='pill'+(active[j]?' bad':'');$('b'+(j+1)).style.width=Math.min(100,vals[j]*45)+'%';$('b'+(j+1)).style.background=active[j]?'#f07878':'#53c7d8'});
+ $('decision').className='decision'+(view.alarm?' bad':'');$('decisionText').textContent=view.alarm?'ANOMALY DETECTED':'NO ANOMALY';
+ drawScene();plot(signal,sx,[H.x,H.y],-.35,.35);plot(ind,ix,[H.q1,H.q2,H.q3],0,2,true)
+}
+function frame(now){if(!run)return;if(now-last>20){step();render();last=now}if(i>=N){run=false;$('status').textContent='● EXPERIMENT COMPLETE';return}raf=requestAnimationFrame(frame)}
+$('run').onclick=()=>{if(run)return;if(i>=N)reset();type=$('attack').value;start=+$('start').value;duration=+$('duration').value;calibrate();run=true;$('status').textContent='● EXPERIMENT RUNNING';raf=requestAnimationFrame(frame)};
+$('pause').onclick=()=>{run=false;cancelAnimationFrame(raf);$('status').textContent='● PAUSED'};
+$('reset').onclick=()=>{run=false;cancelAnimationFrame(raf);reset();$('status').textContent='● SIMULATION READY';render()};
+window.addEventListener('resize',render);reset();calibrate();render();
+})();
+</script></body></html>

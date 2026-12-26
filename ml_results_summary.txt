@@ -1,0 +1,39 @@
+SILENT BREACH - MACHINE LEARNING RESULTS
+
+Model: Random Forest
+Training samples: 5082
+Validation samples: 924
+Model file: models/random_forest.joblib
+
+VALIDATION:
+Accuracy: 76.08%
+Precision: 85.05%
+Recall: 59.26%
+F1-score: 69.85%
+Confusion Matrix:
+[[447, 45],
+ [176, 256]]
+
+UNSEEN ATTACK:
+Accuracy: 52.79%
+Precision: 47.85%
+Recall: 10.83%
+F1-score: 17.67%
+Confusion Matrix:
+[[735, 85],
+ [642, 78]]
+
+UNSEEN CONDITIONS:
+Accuracy: 66.75%
+Precision: 73.21%
+Recall: 45.56%
+F1-score: 56.16%
+Confusion Matrix:
+[[700, 120],
+ [392, 328]]
+
+IMPORTANT LIMITATIONS:
+- Experiments use simulation-generated data.
+- Generalization to unseen attacks is limited.
+- The model is experimental and not deployment-ready.
+- Real-world validation has not been completed.
